@@ -25,8 +25,12 @@ def norm_es(s: str) -> str:
     return ''.join(c for c in s.translate(str.maketrans({'v': 'u', 'b': 'u', 'y': 'i'})) if c.isalnum())
 
 
-def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset()):
+def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset(), language="es"):
     rank = {'D': 2, 'P': 1, 'E': 0}
+    def norm(s):
+        if language == 'es': return norm_es(s)
+        assert language == 'nl'
+        return ''.join(c for c in unicodedata.normalize('NFD', s.lower()) if c.isalnum())
 
     def vals(t):
         if t in reject_signs:
@@ -84,7 +88,7 @@ def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset())
     }
 
     def valid(toks, word, grade_floor=1):
-        w = norm_es(word)
+        w = norm(word)
         paths = {0: []}
         for t in toks:
             nxt = {}
@@ -92,7 +96,7 @@ def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset())
                 for p, d in vals(t).items():
                     if rank[d['grade']] < grade_floor:
                         continue
-                    pn = '' if p == '∅' else norm_es(p)
+                    pn = '' if p == '∅' else norm(p)
                     if w.startswith(pn, pos):
                         new = pos + len(pn)
                         cand = path + [(p, d['grade'])]

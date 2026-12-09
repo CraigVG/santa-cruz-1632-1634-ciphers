@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Re-decode and re-align the four witnesses, verifying the published ledgers."""
+"""Re-decode and re-align the witnesses, verifying the published ledgers."""
 import csv, json, subprocess, tempfile, sys
 from pathlib import Path
 from decode_1634 import load_tx, decode_and_count
@@ -64,4 +64,96 @@ def replay(write=False):
         if write: (target/'count.json').write_text(json.dumps(result,indent=2)+'\n')
         else: assert json.loads((target/'count.json').read_text())==result
         print(f'{tag}: {a}/{n} ({a/n:.2%}), read in part')
-if __name__=='__main__': replay('--write' in sys.argv)
+# New edition uses exact D/P-path decoding with editorial word divisions.
+NEW={
+    '4394':(468,528), '4399':(119,134), '4400':(99,110),
+    '4402':(108,117), '4403':(159,182), '4745':(130,160),
+    'existing-decipherments/4424':(25,26), 'existing-decipherments/4742':(23,24),
+}
+COMPARISONS={
+    '4394':{'codex':(458,528),'blind':(460,528)},
+    '4399':{'codex':(119,134),'blind':(116,133)},
+    '4400':{'codex':(99,109)}, '4402':{'codex':(108,117)},
+    '4403':{'codex':(164,182)}, '4745':{'codex':(134,160)},
+    'existing-decipherments/4424':{'sibling-only':(20,26)},
+    'existing-decipherments/4742':{'without-residual-gloss':(22,24)},
+}
+
+def check_reading(d, ledger, language):
+    import re, unicodedata
+    def norm(s):
+        s=unicodedata.normalize('NFD',s.lower())
+        if language=='es': s=s.translate(str.maketrans({'v':'u','b':'u','y':'i'}))
+        return ''.join(c for c in s if c.isalnum())
+    text=(d/f'reading_{language}.md').read_text().split('## Reading\n',1)[1]
+    text=re.sub(r'\*[^*]*\*',' ',text)
+    marked=[]
+    for m in re.finditer(r'\[[^\]]+\]|[A-Za-z]\.[A-Za-z]\.|\b\w+\b',text):
+        v=m.group(0)
+        marked.extend((norm(w),v.startswith('[')) for w in v.strip('[]?').split())
+    expected=[(norm(w),r['status']=='hole') for r in ledger for w in r['word'].split()]
+    assert marked==expected,(d,'reading/ledger mismatch')
+
+def check_new(d, key_doc, expected, language, reading=False):
+    plan=[x for ln in (d/'word_plan.txt').read_text().splitlines()
+          if ln.strip() and not ln.startswith('#') for x in ln.split()]
+    tx=load_tx(d/'transcription.txt')
+    decryption,_,count,ledger=decode_and_count(tx,key_doc['key'],plan,language=language)
+    a,n=expected
+    assert (count['sure'],count['cipher_words'])==(a,n),(d,count)
+    assert (d/'decryption.txt').read_text()==decryption.replace('      \t','\t'),(d,'literal decryption')
+    assert rows(d/'words.tsv')==[{k:str(v) for k,v in row.items()} for row in ledger],(d,'ledger')
+    result={'sure':a,'cipher_words':n,'holes':n-a,'status':count['status']}
+    if reading and d.parent.name=='existing-decipherments':
+        result['claim_type']='existing decipherment; candidate catalogue correction'
+    assert json.loads((d/'count.json').read_text())==result,(d,'count file')
+    if reading: check_reading(d,ledger,language)
+    return a,n
+
+def replay_new():
+    for tag,expected in NEW.items():
+        d=ROOT/tag
+        language='nl' if tag.endswith('/4424') else 'es'
+        key=json.loads((d/'key.json').read_text())
+        assert 'DEL+' not in key['key']
+        if tag in ('4394','4745'):
+            assert key['sign_aliases']=={'Je':'le'} and 'Je' not in key['key']
+            assert key['key']['le']['primary']=='pu' and 'G4' not in key['key']
+        counts=[]
+        a,n=check_new(d,key,expected,language,reading=True)
+        for variant,target in COMPARISONS[tag].items():
+            v=d/'comparison'/variant
+            vkey=json.loads((v/'key.json').read_text()) if (v/'key.json').exists() else key
+            va,vn=check_new(v,vkey,target,language)
+            counts.append(f'{variant} {va}/{vn}')
+        status='read from existing decipherment' if tag.startswith('existing-') else 'read in part'
+        print(f'{tag}: {a}/{n} ({a/n:.2%}), {status}; comparison: '+', '.join(counts))
+        # For 4394 and 4399 the image-reconciled reading is not the lower
+        # independently reported count. Expose the latter separately.
+        if tag in ('4394','4399'):
+            low=min(COMPARISONS[tag].values(),key=lambda x:x[0]/x[1])
+            print(f'  conservative provider count: {low[0]}/{low[1]} ({low[0]/low[1]:.2%})')
+    d=ROOT/'existing-decipherments/4742'
+    aligned=rows(d/'alignments.tsv')
+    train=[r for r in aligned if r['alphabet']=='A' and r['source'].startswith('fr2')]
+    test=[r for r in aligned if r['alphabet']=='A' and r['source'].startswith('fr5')]
+    k={}
+    for r in train:
+        for c,p in zip(r['cipher'].replace(' ',''),r['plain'].replace(' ','')):
+            assert c not in k or k[c]==p
+            k[c]=p
+    mapped=unknown=bad=0
+    for r in test:
+        for c,p in zip(r['cipher'].replace(' ',''),r['plain'].replace(' ','')):
+            if c not in k: unknown+=1
+            elif k[c]==p: mapped+=1
+            else: bad+=1
+    receipt={'training':'fr2 7 March only','holdout':'fr5 first annotated block 12 March',
+             'mapped':mapped,'unknown':unknown,'unmapped_mismatch':bad,'total_aligned':mapped+unknown+bad}
+    assert receipt==json.loads((d/'holdout.json').read_text())
+    assert (mapped,unknown,bad)==(73,3,0)
+    print('4742 annotated holdout: 73/76 mapped, 3 unknown, no contradictory characters')
+
+if __name__=='__main__':
+    replay('--write' in sys.argv)
+    replay_new()

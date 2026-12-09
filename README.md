@@ -23,7 +23,7 @@ Sixteen Santa Cruz cipher letters: four read at Cyphersolver’s 95% bar and twe
 
 "Vetted" means independently checked by a different AI model with a documented prior-art search, not accepted by an outside specialist. Clear words are excluded. Conjectural values, emendations and unknown/doubtful signs are holes; an unidentified code counts as a minimum of one word when its extent is not established. The 451 denominator includes the six physical repeated words in D.75 (four sure): without repetition the count is 359/445. Counts use the conservative independent rulings or image-reconciled transcription under the unchanged key. In the late batch, 5445 is 117/129 on the blind transcription and 124/129 after comparing the disputed signs against the images. The corresponding comparison for 5448 is 298/309 blind, 308/309 reconciled; the earlier 307/309 transcription omitted a syllable actually written at the left margin. For 5484, the companion D.117 scores 17/20 separately and is not added. Excluding the three values supplied by the same-message overlap gives D.118 16/21 and D.117 15/20. For 4394 and 4399 the table reports the lower original provider count separately from the image-reconciled word ledger; replay reproduces both. For 4400 the independently ruled 110-word division includes a conservative hole for cuidado, notwithstanding the attested Ploop value.
 
-**Zenodo DOI:** pending.
+**Zenodo DOI:** [10.5281/zenodo.24999564](https://doi.org/10.5281/zenodo.24999564) (all versions; v1.0.0 is [10.5281/zenodo.24999565](https://doi.org/10.5281/zenodo.24999565)).
 
 ## Manuscripts and texts
 

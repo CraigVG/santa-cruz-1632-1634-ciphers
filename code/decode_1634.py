@@ -25,7 +25,7 @@ def norm_es(s: str) -> str:
     return ''.join(c for c in s.translate(str.maketrans({'v': 'u', 'b': 'u', 'y': 'i'})) if c.isalnum())
 
 
-def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset(), language="es"):
+def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset(), language="es", allow_empty_slots=False):
     rank = {'D': 2, 'P': 1, 'E': 0}
     def norm(s):
         if language == 'es': return norm_es(s)
@@ -117,9 +117,9 @@ def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset(),
             unc = x.startswith('?')
             word = (x[1:] if unc else x).replace('_', ' ')
             part = stream[ptr : ptr + n]
-            assert len(part) == n and n > 0, (ptr, n, spec)
+            assert len(part) == n and (n > 0 or (n == 0 and allow_empty_slots)), (ptr, n, spec)
             toks = [t for t, _, _ in part]
-            loc = f'{part[0][1]}:{part[0][2]}–{part[-1][1]}:{part[-1][2]}'
+            loc = f'{part[0][1]}:{part[0][2]}–{part[-1][1]}:{part[-1][2]}' if part else '(no content group)'
             ptr += n
             good = valid(toks, word)
             count = len(word.split()) if word != '[...]' else 1

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "Cite this edition for the historical transcription and partial readings."
+message: "Cite this edition for the historical transcription and marked readings."
 type: dataset
-title: "Philip IV: ten partial readings of the Santa Cruz cipher correspondence, 1631–1635"
+title: "Philip IV: sixteen readings of the Santa Cruz cipher correspondence, 1631–1635"
 version: "1.1.0"
 authors:
   - family-names: Vander Galien

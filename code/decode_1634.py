@@ -25,7 +25,7 @@ def norm_es(s: str) -> str:
     return ''.join(c for c in s.translate(str.maketrans({'v': 'u', 'b': 'u', 'y': 'i'})) if c.isalnum())
 
 
-def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset(), language="es", allow_empty_slots=False):
+def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset(), language="es", allow_empty_slots=False, partition_key=None):
     rank = {'D': 2, 'P': 1, 'E': 0}
     def norm(s):
         if language == 'es': return norm_es(s)
@@ -38,7 +38,7 @@ def decode_and_count(lines, key_dict, word_plan_specs, reject_signs=frozenset(),
         return key_dict.get(t, {}).get('values', {})
 
     def isnull(t):
-        v = vals(t)
+        v = vals(t) if partition_key is None else partition_key.get(t, {}).get('values', {})
         return any(p == '∅' and d['grade'] in ('D', 'P') for p, d in v.items()) and all(
             p == '∅' or d['grade'] == 'E' for p, d in v.items()
         )

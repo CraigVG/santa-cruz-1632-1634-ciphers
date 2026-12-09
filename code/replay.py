@@ -182,10 +182,18 @@ def check_sheet():
     overlay=rows(d/'sheet_extensions.tsv')
     assert len(overlay)==len(cells)
     assert all(r['grade']=='D' and cells[r['sign']]==r['value'] for r in overlay)
-    for tag in ('5441','5442','5443','5445','5448'):
+    for tag in ('5441','5442','5443','5445','5448','5447'):
         key=json.loads((ROOT/tag/'key.json').read_text())['key']
         assert all(key[t]['values'][v]['grade']=='D' for t,v in cells.items()),tag
-    print(f'1635 sheet: {len(cells)} attested cells and operator forms checked against all five late keys')
+    # D.201 uses three further marked forms and an expanded sheet abbreviation.
+    k=json.loads((ROOT/'5447/key.json').read_text())['key']
+    for sign,value in {'Dunder<':cells['Dunder'][:-1]+'a',
+                       'Za^loop':cells['Za']*2,'no^loop':cells['no']*2}.items():
+        assert k[sign]['values'][value]['grade']=='D'
+    ble=next(r['value'] for r in rows(d/'nomenclator.tsv') if r['sign']=='ble')
+    assert ble=='D. Xpoual Benavente'
+    assert k['ble']['values']['Don Cristoval Benavente']['grade']=='D'
+    print(f'1635 sheet: {len(cells)} attested cells and operator forms checked against all six late keys; D.201 additional forms checked')
 
 LATE={'5441':(73,75),'5442':(39,44),'5443':(91,93),
       '5445':(124,129),'5448':(308,309),'5484':(17,21)}
@@ -230,7 +238,51 @@ def replay_late():
                 assert (result['sure'],result['cipher_words'])==want,(witness,result)
                 print(f'  without same-letter-only alignments: {want[0]}/{want[1]}')
 
+# The 1624–1635 additions use the same strict standalone 95% word bar.
+# Each tuple gives the reconciled, raw blind, and pre-target-key blind count.
+G = {
+    '5447': (151,157,146,139), '5452': (64,66,63,45),
+    '5453': (3,4,3,2), '5482': (69,78,68,55), '5483': (87,100,84,77),
+}
+
+def replay_g():
+    for tag,(sure,total,raw_sure,base_sure) in G.items():
+        d=ROOT/tag
+        key=json.loads((d/'key.json').read_text())
+        a,n=check_new(d,key,(sure,total),'es',reading=True)
+        status='read' if a*100>=95*n else 'read in part'
+        plan=[x for ln in (d/'word_plan.txt').read_text().splitlines()
+              if ln.strip() and not ln.startswith('#') for x in ln.split()]
+        _,coverage,graded,_=decode_and_count(load_tx(d/'transcription.txt'),key['key'],plan)
+        direct={'5447':151,'5452':64,'5453':3,'5482':61,'5483':67}[tag]
+        assert graded['direct_only']==direct
+        print(f'{tag}: {a}/{n} ({a/n:.2%}), {status}; {direct} direct-only')
+        v=d/'comparison/blind'
+        ba,bn=check_new(v,key,(raw_sure,total),'es',allow_empty_slots=True)
+        print(f'  unchanged-key raw blind: {ba}/{bn} ({ba/bn:.2%})')
+        plan=[x for ln in (v/'word_plan.txt').read_text().splitlines()
+              if ln.strip() and not ln.startswith('#') for x in ln.split()]
+        base=json.loads((v/'key_base.json').read_text())['key']
+        _,_,count,_=decode_and_count(load_tx(v/'transcription.txt'),base,plan,
+                                    allow_empty_slots=True,partition_key=key['key'])
+        # Fixed final-key null partition isolates key coverage from a change
+        # in editorial word boundaries.
+        assert (count['sure'],count['cipher_words'])==(base_sure,total),(tag,count)
+        assert json.loads((v/'count_base.json').read_text())=={k:count[k] for k in ('sure','cipher_words','holes','status')}
+        print(f'  pre-target-key blind: {base_sure}/{total} ({base_sure/total:.2%})')
+        if tag in ('5452','5482'):
+            before=(64,66) if tag=='5452' else (68,78)
+            oa,on=check_new(d/'comparison/original',key,before,'es')
+            print(f'  before independent glyph correction: {oa}/{on} ({oa/on:.2%})')
+        if tag=='5453':
+            # Floor is available to a sub-text of a multi-text target only;
+            # it cannot raise a standalone target above its actual fraction.
+            assert status=='read in part'
+            assert (coverage['stable_key_groups'],coverage['groups'])==(10,11)
+            print('  standalone target; 10/11 valued groups; no short-text floor')
+
 if __name__=='__main__':
     replay('--write' in sys.argv)
     replay_new()
     replay_late()
+    replay_g()

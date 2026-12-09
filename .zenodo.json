@@ -1,8 +1,8 @@
 {
-  "title": "Philip IV: sixteen readings of the Santa Cruz cipher correspondence, 1631–1635",
-  "version": "1.1.0",
+  "title": "Santa Cruz cipher correspondence of Philip IV and his officials: twenty-one readings, 1624–1635",
+  "version": "1.2.0",
   "upload_type": "dataset",
-  "description": "Machine-assisted, reproducible readings of sixteen cipher letters in AHNOB SANTA CRUZ C.50 and C.51 (four read, twelve read in part), with conservative counts, sign-level evidence, marked readings and translations. Includes a transcription of the original 1635 general cipher sheet in C.53 D.1; the system was published by Galende Díaz in 1994. Includes a separate appendix on two unrelated manuscripts with existing period decipherments; not novel solutions.",
+  "description": "Machine-assisted, reproducible readings of twenty-one cipher items in AHNOB SANTA CRUZ C.49–51 (six read, fifteen read in part), including one surviving copied chapter, with graded key evidence, marked readings and translations. Includes a transcription of the original 1635 general cipher sheet in C.53 D.1; the system was published by Galende Díaz in 1994. Includes a separate appendix on two unrelated manuscripts with existing period decipherments; not novel solutions.",
   "creators": [
     {
       "name": "Vander Galien, Craig",
